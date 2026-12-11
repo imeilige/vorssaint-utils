@@ -37,7 +37,10 @@ VERSION="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/C
 OUT="dist/Vorssaint-$VERSION.dmg"
 
 echo "▸ Rendering installer background…"
-swift Tools/MakeDMGBackground.swift build/dmg-background.png
+BACKGROUND_TMP="$(mktemp -d)"
+swiftc -framework AppKit Tools/MakeDMGBackground.swift -o "$BACKGROUND_TMP/MakeDMGBackground"
+"$BACKGROUND_TMP/MakeDMGBackground" build/dmg-background.png
+rm -rf "$BACKGROUND_TMP"
 
 echo "▸ Staging DMG contents…"
 STAGING="$(mktemp -d)"

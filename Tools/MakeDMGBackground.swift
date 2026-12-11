@@ -13,8 +13,8 @@ let widthPt: CGFloat = 600, heightPt: CGFloat = 400
 let px = Int(widthPt * scale), py = Int(heightPt * scale)
 
 let out = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "dmg-background.png"
-let scriptDir = URL(fileURLWithPath: CommandLine.arguments[0]).deletingLastPathComponent()
-let logoPath = scriptDir.deletingLastPathComponent().appendingPathComponent("Resources/Brand/logo.png").path
+let projectDir = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+let logoPath = projectDir.appendingPathComponent("Resources/Brand/logo.png").path
 
 guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: px, pixelsHigh: py,
                                  bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true,
