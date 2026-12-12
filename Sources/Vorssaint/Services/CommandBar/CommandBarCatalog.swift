@@ -1607,6 +1607,43 @@ enum CommandBarCatalog {
             run: { _ in copyAnswer(result.text) })
     }
 
+    static func translationAnswerEntry(result: YouDaoTranslationResult?,
+                                       bar: CommandBarFeatureStrings,
+                                       retry: @escaping () -> Void) -> CommandBarEntry {
+        let text: String
+        let subtitle: String
+        let keepsOpen: Bool
+        switch result {
+        case .success(let value):
+            text = value
+            subtitle = bar.copyHint
+            keepsOpen = false
+        case .failure(let failure):
+            text = failure.message
+            subtitle = "按 Return 重试 · 有道翻译"
+            keepsOpen = true
+        case nil:
+            text = "正在翻译…"
+            subtitle = "有道翻译 · 自动识别语言"
+            keepsOpen = true
+        }
+        return CommandBarEntry(id: "answer.translation",
+                               title: text,
+                               subtitle: subtitle,
+                               keywords: "fy translate 翻译",
+                               icon: .symbol("character.book.closed"),
+                               isAnswer: true,
+                               countsUsage: false,
+                               keepsBarOpen: keepsOpen,
+                               run: { _ in
+                                   switch result {
+                                   case .success(let value): copyAnswer(value)
+                                   case .failure: retry()
+                                   case nil: break
+                                   }
+                               })
+    }
+
     // MARK: - What is selected right now
 
     /// Rows that act on the text the person had selected when the bar opened.

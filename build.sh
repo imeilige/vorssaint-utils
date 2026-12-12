@@ -537,6 +537,10 @@ if (( TEST )); then
         Sources/Vorssaint/Core/SwitcherAppRulesStrings.swift
         Sources/Vorssaint/Services/QuickTools/QuickToolsSupport.swift
         Sources/Vorssaint/Services/CommandBar/CommandBarSupport.swift
+        Sources/Vorssaint/Services/CommandBar/YouDaoTranslationSupport.swift
+        Sources/Vorssaint/Services/CommandBar/YouDaoTranslationCredentials.swift
+        Sources/Vorssaint/Services/CommandBar/YouDaoTranslationService.swift
+        Sources/Vorssaint/Services/CommandBar/CommandBarTranslationRunner.swift
         Sources/Vorssaint/Services/CommandBar/CommandBarPreferences.swift
         Sources/Vorssaint/Services/CommandBar/CommandBarUnitCatalog.swift
         Sources/Vorssaint/Services/CommandBar/CommandBarExpressions.swift

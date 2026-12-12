@@ -174,6 +174,7 @@ final class CommandBarService: ObservableObject {
 
     private var catalog: [CommandBarEntry] = [] { didSet { foldedSections[.catalog] = nil } }
     let scriptRunner = CommandBarScriptRunner()
+    let translationRunner = CommandBarTranslationRunner()
     let fileSearch = CommandBarFileSearch()
     /// Which row answered which few letters, for as long as the app runs. Not
     /// stored: the bar forgets everything typed into it when it goes.
@@ -288,6 +289,7 @@ final class CommandBarService: ObservableObject {
         hotkey.onPress = { [weak self] in self?.toggle() }
         emojiHotkey.onPress = { [weak self] in self?.toggleEmoji() }
         scriptRunner.onResult = { [weak self] in self?.refreshResults() }
+        translationRunner.onResult = { [weak self] in self?.refreshResults() }
         fileSearch.onResult = { [weak self] in self?.refreshResults() }
     }
 
@@ -459,6 +461,7 @@ final class CommandBarService: ObservableObject {
     private func beginPresentation() -> UUID {
         deferredRowShortcut.cancel()
         scriptRunner.reset()
+        translationRunner.reset()
         fileSearch.reset()
         let id = UUID()
         presentationID = id
@@ -672,6 +675,7 @@ final class CommandBarService: ObservableObject {
         }
         deferredRowShortcut.cancel()
         scriptRunner.reset()
+        translationRunner.reset()
         fileSearch.reset()
         // Closing while listening for a combination must give every global key
         // back, or the whole app would go quiet until the next relaunch.
@@ -1619,6 +1623,10 @@ final class CommandBarService: ObservableObject {
 
     private func refreshResults() {
         guard !isTearingDown else { return }
+        if mode != .search || activeCategory != nil
+            || YouDaoTranslationSupport.argument(for: query) == nil {
+            translationRunner.cancelPending()
+        }
         if searchedClipboardHistory != nil,
            !isEnabled(.clipboard) || mode != .search || (activeCategory != nil && activeCategory != .clipboard) {
             stopClipboardSearch()
@@ -1720,7 +1728,7 @@ final class CommandBarService: ObservableObject {
              .capturingShortcut:
             setCompactHome(false)
         }
-        let awaiting = fileSearch.isAwaiting || scriptRunner.isAwaiting
+        let awaiting = fileSearch.isAwaiting || scriptRunner.isAwaiting || translationRunner.isAwaiting
         if awaitsAnswers != awaiting { awaitsAnswers = awaiting }
         refreshPanelLayout()
     }
@@ -1926,6 +1934,7 @@ final class CommandBarService: ObservableObject {
         // no answer row, no caps per kind, just the ranking over one list.
         if let category = activeCategory {
             scriptRunner.cancelPending()
+            translationRunner.cancelPending()
             // A search inside one category is not a search for files, so any
             // pending one goes: it would land on a list that has no room for
             // it and refresh the bar for nothing.
@@ -1965,6 +1974,7 @@ final class CommandBarService: ObservableObject {
         // the Emoji category takes the path above and remains colon-free.
         if let emojiQuery = CommandBarSearch.emojiQuery(from: trimmed) {
             scriptRunner.cancelPending()
+            translationRunner.cancelPending()
             fileSearch.cancelPending()
             guard isEnabled(.emoji) else { return [] }
             let pool = categoryContent(.emoji, bar: bar)
@@ -1998,6 +2008,23 @@ final class CommandBarService: ObservableObject {
         // A web address typed into the bar is opened, not searched: the row
         // leads so Return opens it at once, the way a sum's answer does.
         let openURL = CommandBarCatalog.openURLEntry(for: trimmed, bar: bar)
+
+        var translationAnswer: CommandBarEntry?
+        if let translationQuery = YouDaoTranslationSupport.argument(for: trimmed) {
+            let result = translationRunner.cachedResult(for: translationQuery)
+            if result != nil {
+                translationRunner.cancelPending()
+            } else {
+                translationRunner.schedule(query: translationQuery)
+            }
+            translationAnswer = CommandBarCatalog.translationAnswerEntry(result: result, bar: bar) { [weak self] in
+                guard let self else { return }
+                self.translationRunner.reset()
+                self.refreshResults()
+            }
+        } else {
+            translationRunner.cancelPending()
+        }
 
         // A saved script answers the same way a sum does, once it has run:
         // the row leads, and Return copies what it printed. Same as any
@@ -2168,6 +2195,7 @@ final class CommandBarService: ObservableObject {
         var result: [CommandBarEntry] = []
         if let answer, colorPreview == nil { result.append(answer) }
         if let openURL { result.append(openURL) }
+        if let translationAnswer { result.insert(translationAnswer, at: 0) }
         if let scriptAnswer { result.append(scriptAnswer) }
         for index in ranked {
             let entry = pool[index]

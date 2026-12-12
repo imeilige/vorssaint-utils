@@ -4,6 +4,32 @@ A quick guide to the snags people hit most. If none of it helps, jump to [report
 
 The permission and uninstall commands below all point at Vorssaint's bundle identifier, `com.vorssaint.utils`.
 
+## Youdao translation in the Command Bar
+
+This fork supports `fy <text>` in the normal Command Bar search, not inside a
+category. Both the application ID and application secret from Youdao's NMT
+application are required; the separate API Key is not an `appKey` for this API.
+
+- **Missing credentials:** run `./Tools/configure-youdao-translation.sh --verify`
+  from the repository and enter the application ID and secret at the prompts.
+  The secret input is hidden and never passed as a command-line argument.
+- **Keychain access:** unlock your login Keychain and allow the locally built
+  Vorssaint app access when macOS asks. Rebuilt or differently signed binaries
+  may need approval again. The item uses service
+  `com.vorssaint.utils.youdao-translation`, account `nmt`.
+- **API error code:** confirm the application has Text Translation (NMT)
+  enabled, the credentials belong to that application, and quota, billing and
+  access restrictions permit this Mac's request. The displayed code comes
+  from Youdao; no raw response or secret is logged.
+- **Network or timeout:** confirm `https://openapi.youdao.com/api` is reachable.
+  Requests time out after five seconds; press Return on the error row to retry.
+- **Too long:** shorten the text to at most 5,000 Unicode code points.
+- **Remove credentials:** run `./Tools/configure-youdao-translation.sh --delete`.
+  This does not change your Youdao account or revoke its credentials.
+
+Translation explicitly uploads the text after `fy` and may use paid API quota.
+Results stay in memory for one bar session; ordinary searches are not uploaded.
+
 ## The app will not open
 
 Official Vorssaint builds are signed with an Apple Developer ID and notarized, so they open with no security warning.

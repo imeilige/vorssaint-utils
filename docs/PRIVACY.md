@@ -19,6 +19,20 @@ Clipboard history, including the images and files you copy, lives in the app's l
 
 Command Bar saves how often you choose an item and a limited set of associations between typed search prefixes and the items you chose, so app and emoji ranking survives a restart. It stores keyed digests of those prefixes locally, not the search text itself, and excludes this learning and its local key from settings backups. You can clear it with Forget learned ranking in Command Bar settings.
 
+This fork adds optional Youdao translation. Only an explicit `fy <text>` query
+in the Command Bar's normal search sends text to `https://openapi.youdao.com/api`.
+After a 350 ms pause, the text after `fy`, the application ID, a timestamp,
+random salt and SHA-256 signature are sent over HTTPS; ordinary searches and
+empty translation queries are not sent. Intermediate text can be sent if you
+pause while typing. Youdao also receives ordinary connection metadata such as
+your public IP address and processes requests under its own policies and
+billing terms. Do not translate confidential text without authorization.
+The application secret stays in macOS Keychain and is used locally for signing,
+not sent as a request parameter. Credentials are excluded from preferences,
+settings exports and logs. Results are held in memory until the bar closes;
+Return copies successful translations to the local clipboard. Cancellation
+cannot retract data already received by Youdao.
+
 Recent Captures keeps up to 12 screenshots, within a 256 MB limit, in the app's private local cache so you can reopen them. Recordings are not duplicated: only their existing path and a small thumbnail are kept. Clear removes that history and its cached images. When a screenshot is copied as a file, its private local PNG is kept temporarily so other apps can finish reading it, then cleaned on later copies once it is older than 24 hours or earlier when the bounded cache fills. None of these local caches is uploaded automatically.
 
 When a feature needs a macOS permission such as Accessibility, Screen Recording or Microphone, that access is used only for the feature it belongs to. Captured content leaves the Mac only when you explicitly share it, from the Share menu or with a temporary link, and the audio of apps you route to AirPlay goes only to the speaker you pick on your local network. The [permissions guide](PERMISSIONS.md) breaks down each permission.
